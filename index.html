@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ToDoアプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style id="app-style">
+  :root{
+    --ink:#1C2333;
+    --ink-soft:#5A6072;
+    --ink-faint:#8A90A0;
+    --paper:#EFF1EC;
+    --surface:#FFFFFF;
+    --surface-alt:#F6F7F4;
+    --border:#DBDFD8;
+    --border-soft:#E8EAE4;
+    --accent:#1F7A5C;
+    --accent-strong:#155C45;
+    --accent-soft:#E1F0E7;
+    --accent-ink:#0E4A36;
+    --status-todo:#8B93A7;
+    --status-todo-soft:#EDEFF3;
+    --status-doing:#C97F1F;
+    --status-doing-soft:#FBF0DE;
+    --status-done:#3568C4;
+    --status-done-soft:#E7EEFA;
+    --danger:#C6473B;
+    --danger-soft:#FBE7E4;
+    --shadow:0 1px 2px rgba(28,35,51,.06), 0 10px 30px -12px rgba(28,35,51,.22);
+    --radius-s:6px; --radius-m:10px; --radius-l:18px;
+    --font-display:'Shippori Mincho', serif;
+    --font-body:'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',sans-serif;
+    --font-mono:'JetBrains Mono', ui-monospace, 'Consolas', monospace;
+    --sidebar-w:216px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ink:#E8EAE3;
+      --ink-soft:#ABB1BE;
+      --ink-faint:#767D8C;
+      --paper:#13171A;
+      --surface:#1B2024;
+      --surface-alt:#20262B;
+      --border:#2B3339;
+      --border-soft:#252C31;
+      --accent:#42BF93;
+      --accent-strong:#5FD3AA;
+      --accent-soft:#123328;
+      --accent-ink:#8BEBC6;
+      --status-todo:#8F97A8;
+      --status-todo-soft:#242A31;
+      --status-doing:#E2A03F;
+      --status-doing-soft:#2E260F;
+      --status-done:#6E9CEF;
+      --status-done-soft:#132238;
+      --danger:#E2685C;
+      --danger-soft:#301715;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px -12px rgba(0,0,0,.5);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#E8EAE3;
+    --ink-soft:#ABB1BE;
+    --ink-faint:#767D8C;
+    --paper:#13171A;
+    --surface:#1B2024;
+    --surface-alt:#20262B;
+    --border:#2B3339;
+    --border-soft:#252C31;
+    --accent:#42BF93;
+    --accent-strong:#5FD3AA;
+    --accent-soft:#123328;
+    --accent-ink:#8BEBC6;
+    --status-todo:#8F97A8;
+    --status-todo-soft:#242A31;
+    --status-doing:#E2A03F;
+    --status-doing-soft:#2E260F;
+    --status-done:#6E9CEF;
+    --status-done-soft:#132238;
+    --danger:#E2685C;
+    --danger-soft:#301715;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px -12px rgba(0,0,0,.5);
+    color-scheme: dark;
+  }
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--font-body); font-size:15px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{ min-height:100%; }
+  h1,h2,h3{ font-family:var(--font-display); font-weight:600; margin:0; text-wrap:balance; letter-spacing:.01em; }
+  button{ font-family:inherit; }
+  input,select,textarea{ font-family:inherit; font-size:.9375rem; color:var(--ink); }
+  a{ color:var(--accent); }
+  ::selection{ background:var(--accent-soft); color:var(--accent-ink); }
+  @media (prefers-reduced-motion: reduce){ *{ animation-duration:.001ms !important; transition-duration:.001ms !important; } }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+
+  /* ---------- buttons & inputs ---------- */
+  .btn{
+    display:inline-flex; align-items:center; gap:.4em; justify-content:center;
+    padding:.55em 1.1em; border-radius:999px; border:1px solid var(--border);
+    background:var(--surface); color:var(--ink); font-size:.875rem; font-weight:700;
+    cursor:pointer; transition:transform .12s ease, background .15s ease, border-color .15s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{ border-color:var(--ink-faint); }
+  .btn:active{ transform:scale(.97); }
+  .btn-primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn-primary:hover{ background:var(--accent-strong); border-color:var(--accent-strong); }
+  .btn-ghost{ background:transparent; border-color:transparent; }
+  .btn-ghost:hover{ background:var(--surface-alt); }
+  .btn-danger{ color:var(--danger); }
+  .btn-danger:hover{ background:var(--danger-soft); border-color:var(--danger); }
+  .btn-sm{ padding:.35em .8em; font-size:.8125rem; }
+  .btn-icon{ padding:.5em; border-radius:10px; }
+  .btn[disabled]{ opacity:.45; cursor:not-allowed; }
+
+  label.field{ display:flex; flex-direction:column; gap:.35em; font-size:.8125rem; color:var(--ink-soft); font-weight:700; }
+  .field input[type="text"],.field input[type="date"],.field input[type="password"],.field textarea,.field select{
+    font-size:.9375rem; padding:.6em .75em; border-radius:var(--radius-s); border:1px solid var(--border);
+    background:var(--surface); color:var(--ink); width:100%;
+  }
+  .field textarea{ resize:vertical; min-height:4.5em; }
+  .field input:focus,.field textarea:focus,.field select:focus{ border-color:var(--accent); }
+  .field-row{ display:flex; gap:.9rem; flex-wrap:wrap; }
+  .field-row > *{ flex:1; min-width:150px; }
+  .swatches{ display:flex; gap:.5em; flex-wrap:wrap; }
+  .swatch{ width:28px; height:28px; border-radius:50%; border:2px solid transparent; cursor:pointer; }
+  .swatch.selected{ border-color:var(--ink); }
+
+  /* ---------- login ---------- */
+  .login-screen{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; }
+  .login-card{ width:100%; max-width:380px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-l); box-shadow:var(--shadow); padding:2.25rem 2rem; }
+  .login-brand{ display:flex; align-items:center; gap:.6rem; margin-bottom:.3rem; }
+  .login-mark{ width:34px; height:34px; border-radius:9px; background:linear-gradient(155deg,var(--accent),var(--accent-strong)); flex:none; }
+  .login-brand h1{ font-size:1.5rem; }
+  .login-sub{ color:var(--ink-soft); font-size:.85rem; margin:.2rem 0 1.6rem; }
+  .login-tabs{ display:flex; gap:.4rem; margin-bottom:1.2rem; background:var(--surface-alt); padding:.3rem; border-radius:999px; }
+  .login-tabs button{ flex:1; border:none; background:transparent; padding:.5em 0; border-radius:999px; font-weight:700; font-size:.8125rem; cursor:pointer; color:var(--ink-soft); }
+  .login-tabs button.active{ background:var(--surface); color:var(--ink); box-shadow:var(--shadow); }
+  .login-card form{ display:flex; flex-direction:column; gap:.9rem; }
+  .login-note{ font-size:.75rem; color:var(--ink-faint); margin-top:1rem; line-height:1.7; }
+  .login-error{ font-size:.8125rem; color:var(--danger); }
+
+  /* ---------- shell ---------- */
+  .shell{ display:flex; min-height:100vh; }
+  .sidebar{ width:var(--sidebar-w); flex:none; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:1.2rem 0; position:sticky; top:0; height:100vh; }
+  .brand{ display:flex; align-items:center; gap:.55rem; padding:0 1.2rem 1.3rem; border-bottom:1px solid var(--border-soft); margin-bottom:.9rem; }
+  .brand .login-mark{ width:26px; height:26px; border-radius:7px; }
+  .brand h1{ font-size:1.15rem; }
+  .nav{ display:flex; flex-direction:column; gap:.15rem; padding:0 .7rem; }
+  .nav button{ display:flex; align-items:center; gap:.7rem; padding:.65em .9em; border-radius:10px; border:none; background:transparent; color:var(--ink-soft); font-size:.875rem; font-weight:700; cursor:pointer; text-align:left; }
+  .nav button:hover{ background:var(--surface-alt); color:var(--ink); }
+  .nav button.active{ background:var(--accent-soft); color:var(--accent-ink); }
+  .nav .ico{ width:1.1em; text-align:center; font-size:1em; }
+  .sidebar-foot{ margin-top:auto; padding:0 1.2rem; display:flex; flex-direction:column; gap:.6rem; }
+  .who{ display:flex; align-items:center; gap:.55rem; }
+  .avatar{ width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:.8rem; flex:none; }
+  .who-name{ font-size:.8125rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .main{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.1rem 1.6rem; border-bottom:1px solid var(--border); background:var(--surface); flex-wrap:wrap; }
+  .topbar h2{ font-size:1.3rem; }
+  .topbar-sub{ color:var(--ink-soft); font-size:.8125rem; margin-top:.2rem; }
+  .content{ padding:1.6rem; flex:1; }
+  .readonly-banner{ background:var(--danger-soft); color:var(--danger); font-size:.8125rem; font-weight:700; padding:.6em 1.6rem; }
+
+  /* ---------- badges / pills ---------- */
+  .pill{ display:inline-flex; align-items:center; gap:.35em; padding:.25em .7em; border-radius:999px; font-size:.75rem; font-weight:700; white-space:nowrap; }
+  .pill-todo{ background:var(--status-todo-soft); color:var(--status-todo); }
+  .pill-doing{ background:var(--status-doing-soft); color:var(--status-doing); }
+  .pill-done{ background:var(--status-done-soft); color:var(--status-done); }
+  .pill-overdue{ background:var(--danger-soft); color:var(--danger); }
+  .tag{ display:inline-flex; align-items:center; padding:.2em .6em; border-radius:6px; background:var(--surface-alt); border:1px solid var(--border-soft); font-size:.72rem; color:var(--ink-soft); font-weight:700; }
+  .dot{ width:9px; height:9px; border-radius:50%; flex:none; }
+
+  /* ---------- filter bar ---------- */
+  .filterbar{ display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; margin-bottom:1.2rem; }
+  .filterbar select{ padding:.45em .7em; border-radius:8px; border:1px solid var(--border); background:var(--surface); font-size:.8125rem; font-weight:600; }
+  .switch{ display:inline-flex; align-items:center; gap:.5em; font-size:.8125rem; font-weight:700; color:var(--ink-soft); cursor:pointer; user-select:none; }
+  .switch input{ appearance:none; width:34px; height:20px; border-radius:999px; background:var(--border); position:relative; cursor:pointer; transition:background .15s; flex:none; }
+  .switch input::after{ content:''; position:absolute; width:16px; height:16px; border-radius:50%; background:#fff; top:2px; left:2px; transition:transform .15s; }
+  .switch input:checked{ background:var(--accent); }
+  .switch input:checked::after{ transform:translateX(14px); }
+
+  /* ---------- kanban ---------- */
+  .board{ display:grid; grid-template-columns:repeat(3,minmax(260px,1fr)); gap:1.1rem; align-items:start; }
+  .col{ background:var(--surface-alt); border:1px solid var(--border-soft); border-radius:var(--radius-l); padding:.9rem; min-height:120px; }
+  .col-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:.8rem; padding:0 .2rem; }
+  .col-head-title{ display:flex; align-items:center; gap:.5em; font-weight:800; font-size:.85rem; }
+  .col-count{ font-family:var(--font-mono); font-size:.75rem; color:var(--ink-faint); background:var(--surface); border:1px solid var(--border-soft); padding:.05em .55em; border-radius:999px; }
+  .col.dragover{ outline:2px dashed var(--accent); outline-offset:-4px; }
+  .cardlist{ display:flex; flex-direction:column; gap:.6rem; min-height:40px; }
+  .card{ background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius-m); padding:.8rem .85rem; box-shadow:var(--shadow); cursor:grab; }
+  .card:active{ cursor:grabbing; }
+  .card.dragging{ opacity:.4; }
+  .card-parent{ font-size:.7rem; color:var(--ink-faint); font-weight:700; margin-bottom:.3em; }
+  .card-title{ font-size:.9rem; font-weight:700; margin-bottom:.55em; line-height:1.4; }
+  .card-foot{ display:flex; align-items:center; justify-content:space-between; gap:.5em; flex-wrap:wrap; }
+  .card-assignee{ display:flex; align-items:center; gap:.4em; font-size:.75rem; color:var(--ink-soft); font-weight:700; }
+  .card-assignee .avatar{ width:20px; height:20px; font-size:.6rem; }
+  .card-due{ font-family:var(--font-mono); font-size:.72rem; font-weight:600; color:var(--ink-soft); }
+  .card-due.overdue{ color:var(--danger); font-weight:700; }
+  .card-actions{ margin-top:.6em; display:flex; gap:.4em; }
+  .card-actions select{ font-size:.72rem; padding:.3em .5em; border-radius:6px; border:1px solid var(--border); background:var(--surface-alt); flex:1; }
+  .empty-hint{ color:var(--ink-faint); font-size:.8rem; text-align:center; padding:1.4rem .5rem; }
+
+  /* ---------- dashboard ---------- */
+  .stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:.9rem; margin-bottom:1.6rem; }
+  .stat-tile{ background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius-m); padding:1rem 1.1rem; }
+  .stat-num{ font-family:var(--font-mono); font-size:1.9rem; font-weight:700; line-height:1; }
+  .stat-label{ color:var(--ink-soft); font-size:.78rem; font-weight:700; margin-top:.45em; }
+  .stat-tile.warn .stat-num{ color:var(--status-doing); }
+  .stat-tile.danger .stat-num{ color:var(--danger); }
+  .stat-tile.accent .stat-num{ color:var(--accent); }
+
+  .section-title{ font-size:1rem; font-weight:800; margin:0 0 .8rem; display:flex; align-items:center; gap:.5em; }
+  .gantt-wrap{ background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius-l); overflow:hidden; }
+  .gantt-scroll{ overflow-x:auto; }
+  .gantt-legend{ display:flex; gap:1.1rem; padding:.8rem 1rem; border-bottom:1px solid var(--border-soft); flex-wrap:wrap; }
+  .legend-item{ display:flex; align-items:center; gap:.4em; font-size:.75rem; color:var(--ink-soft); font-weight:700; }
+  .legend-swatch{ width:12px; height:12px; border-radius:3px; }
+  .gantt-row{ display:flex; border-bottom:1px solid var(--border-soft); }
+  .gantt-row:last-child{ border-bottom:none; }
+  .gantt-row.group-head{ background:var(--surface-alt); }
+  .gantt-label{ position:sticky; left:0; width:230px; flex:none; background:var(--surface); border-right:1px solid var(--border-soft); padding:.55em .8em; font-size:.78rem; z-index:2; display:flex; flex-direction:column; gap:.25em; justify-content:center; }
+  .group-head .gantt-label{ font-weight:800; font-size:.82rem; background:var(--surface-alt); }
+  .gantt-label-title{ font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gantt-label-meta{ display:flex; align-items:center; gap:.4em; font-size:.68rem; color:var(--ink-faint); }
+  .gantt-track{ position:relative; min-height:38px; }
+  .group-head .gantt-track{ min-height:30px; }
+  .gantt-tick{ position:absolute; top:0; bottom:0; border-left:1px solid var(--border-soft); font-size:.62rem; color:var(--ink-faint); padding-top:.4em; padding-left:.3em; font-family:var(--font-mono); box-sizing:border-box; }
+  .gantt-tick.weekend{ background:var(--surface-alt); }
+  .gantt-tick.today{ border-left:2px solid var(--danger); }
+  .gantt-bar{ position:absolute; top:8px; height:22px; border-radius:6px; font-size:.68rem; color:#fff; display:flex; align-items:center; padding:0 .5em; overflow:hidden; white-space:nowrap; font-weight:700; box-shadow:var(--shadow); }
+  .gantt-bar.st-todo{ background:var(--status-todo); }
+  .gantt-bar.st-doing{ background:var(--status-doing); }
+  .gantt-bar.st-done{ background:var(--status-done); }
+
+  /* ---------- task management ---------- */
+  .toolbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:1.1rem; flex-wrap:wrap; gap:.7rem; }
+  .parent-card{ background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius-l); margin-bottom:1rem; overflow:hidden; }
+  .parent-head{ display:flex; align-items:center; gap:.9rem; padding:1rem 1.1rem; cursor:pointer; }
+  .parent-head:hover{ background:var(--surface-alt); }
+  .parent-toggle{ font-size:.75rem; color:var(--ink-faint); transition:transform .15s; flex:none; }
+  .parent-toggle.open{ transform:rotate(90deg); }
+  .parent-titleblock{ flex:1; min-width:0; }
+  .parent-titleblock h3{ font-size:1.02rem; font-family:var(--font-body); font-weight:800; }
+  .parent-meta{ display:flex; gap:.6em; align-items:center; margin-top:.3em; flex-wrap:wrap; }
+  .progress{ width:80px; height:6px; border-radius:999px; background:var(--border-soft); overflow:hidden; flex:none; }
+  .progress > i{ display:block; height:100%; background:var(--accent); }
+  .parent-actions{ display:flex; gap:.35em; flex:none; }
+  .parent-body{ border-top:1px solid var(--border-soft); padding:1rem 1.1rem 1.2rem; background:var(--surface-alt); }
+  .parent-desc{ font-size:.83rem; color:var(--ink-soft); margin-bottom:1rem; white-space:pre-wrap; }
+  .subtable{ display:flex; flex-direction:column; gap:.5rem; }
+  .subrow{ display:flex; align-items:center; gap:.6rem; background:var(--surface); border:1px solid var(--border-soft); border-radius:10px; padding:.55em .7em; flex-wrap:wrap; }
+  .subrow-title{ flex:1 1 160px; font-weight:700; font-size:.85rem; min-width:0; }
+  .subrow select{ font-size:.75rem; padding:.35em .5em; border-radius:7px; border:1px solid var(--border); background:var(--surface-alt); }
+  .subrow .assignee-select{ min-width:100px; }
+  .subrow-dates{ display:flex; gap:.4em; align-items:center; font-family:var(--font-mono); font-size:.72rem; color:var(--ink-soft); }
+  .subrow-dates input{ font-family:var(--font-mono); font-size:.72rem; padding:.3em .4em; border-radius:6px; border:1px solid var(--border); width:120px; }
+  .subrow-actions{ display:flex; gap:.25em; flex:none; }
+  .add-sub-row{ display:flex; justify-content:flex-start; margin-top:.3rem; }
+
+  /* ---------- archive ---------- */
+  .archive-list{ display:flex; flex-direction:column; gap:.6rem; }
+  .archive-item{ display:flex; align-items:center; gap:.8rem; background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius-m); padding:.8em 1em; }
+  .archive-item .meta{ flex:1; min-width:0; }
+  .archive-item .meta .t{ font-weight:700; font-size:.88rem; }
+  .archive-item .meta .s{ font-size:.72rem; color:var(--ink-faint); margin-top:.2em; }
+
+  /* ---------- modal ---------- */
+  .overlay{ position:fixed; inset:0; background:rgba(18,20,15,.45); display:flex; align-items:center; justify-content:center; padding:1.4rem; z-index:50; }
+  .modal{ width:100%; max-width:460px; background:var(--surface); border-radius:var(--radius-l); box-shadow:var(--shadow); padding:1.6rem; max-height:88vh; overflow-y:auto; }
+  .modal h3{ font-size:1.1rem; margin-bottom:1.1rem; }
+  .modal form{ display:flex; flex-direction:column; gap:.9rem; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:.6rem; margin-top:.4rem; }
+  .modal-confirm p{ font-size:.9rem; color:var(--ink-soft); margin:0 0 1.2rem; }
+
+  /* ---------- toast ---------- */
+  #toastwrap{ position:fixed; bottom:1.3rem; left:50%; transform:translateX(-50%); z-index:80; display:flex; flex-direction:column; gap:.5rem; align-items:center; }
+  .toast{ background:var(--ink); color:var(--paper); padding:.65em 1.1em; border-radius:999px; font-size:.82rem; font-weight:700; box-shadow:var(--shadow); }
+
+  .empty-state{ text-align:center; padding:3rem 1rem; color:var(--ink-faint); }
+  .empty-state h3{ color:var(--ink-soft); font-size:1.05rem; margin-bottom:.4em; }
+
+  @media (max-width:900px){
+    .board{ grid-template-columns:1fr; }
+    .shell{ flex-direction:column; }
+    .sidebar{ width:100%; height:auto; position:static; flex-direction:row; align-items:center; padding:.7rem 1rem; overflow-x:auto; }
+    .brand{ border:none; padding:0; margin:0; }
+    .brand h1{ display:none; }
+    .nav{ flex-direction:row; padding:0 0 0 .8rem; }
+    .nav button span.label{ display:none; }
+    .sidebar-foot{ margin:0 0 0 auto; padding:0; flex-direction:row; align-items:center; }
+    .who-name{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toastwrap"></div>
+<script id="app-state" type="application/json">{"users":[],"parents":[],"subs":[]}</script>
+<script>
+(function(){
+'use strict';
+var SELF_SRC = document.currentScript.textContent;
+
+/* ================= utilities ================= */
+function $(sel,root){ return (root||document).querySelector(sel); }
+function $all(sel,root){ return Array.from((root||document).querySelectorAll(sel)); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function uid(prefix){ return prefix+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function addDays(str,n){ var d=new Date(str+'T00:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function dayDiff(a,b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
+var WD=['日','月','火','水','木','金','土'];
+function fmtDate(str){ if(!str) return '未設定'; var d=new Date(str+'T00:00:00'); return (d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')'; }
+function fmtShort(str){ var d=new Date(str+'T00:00:00'); return (d.getMonth()+1)+'/'+d.getDate(); }
+function minDate(a,b){ return a<b?a:b; }
+function maxDate(a,b){ return a>b?a:b; }
+
+var STATUS_LABEL={todo:'未着手',doing:'進行中',done:'完了'};
+var STATUS_ORDER=['todo','doing','done'];
+var PALETTE=['#E0632B','#3568C4','#1F7A5C','#C9469B','#8B5FBF','#C97F1F','#2FA0A0','#B3552F'];
+
+/* ================= state ================= */
+var STATE = JSON.parse(document.getElementById('app-state').textContent);
+if(!STATE.users) STATE.users=[]; if(!STATE.parents) STATE.parents=[]; if(!STATE.subs) STATE.subs=[];
+var session=null;
+var artifactApi=null;
+var writable=true;
+var usingLocalFallback=false;
+var currentView='kanban';
+var kanbanFilter={assignee:'all',parent:'all',onlyMine:false};
+var dashOnlyMine=true;
+var expanded={};
+var modal=null;
+var loginMode='login';
+var loginError='';
+var loginColor=PALETTE[0];
+var loginName='';
+var loginPass='';
+var dragId=null;
+
+function getUser(id){ return STATE.users.filter(function(u){return u.id===id;})[0]; }
+function getParent(id){ return STATE.parents.filter(function(p){return p.id===id;})[0]; }
+function subsOf(pid){ return STATE.subs.filter(function(s){return s.parentId===pid;}); }
+function activeParents(){ return STATE.parents.filter(function(p){return !p.archived;}); }
+function activeSubsAll(){ return STATE.subs.filter(function(s){return !s.archived;}); }
+function me(){ return session?getUser(session):null; }
+
+/* ================= persistence ================= */
+function styleText(){ return document.getElementById('app-style').textContent; }
+function linksHtml(){ return $all('link[rel]').map(function(l){return l.outerHTML;}).join('\n'); }
+
+function buildDocument(state){
+  var json = JSON.stringify(state).replace(/</g,'\\u003c');
+  return [
+    '<!doctype html>',
+    '<html lang="ja">',
+    '<head>',
+    '<meta charset="UTF-8" />',
+    '<meta name="viewport" content="width=device-width, initial-scale=1" />',
+    '<title>'+document.title+'</title>',
+    linksHtml(),
+    '<style id="app-style">'+styleText()+'</style>',
+    '</head>',
+    '<body>',
+    '<div id="app"></div>',
+    '<div id="toastwrap"></div>',
+    '<script id="app-state" type="application/json">'+json+'<\/script>',
+    '<script>'+SELF_SRC+'<\/script>',
+    '</body>',
+    '</html>'
+  ].join('\n');
+}
+
+function loadLocalFallback(){
+  try{ var saved=localStorage.getItem('taskkouro_state'); if(saved) STATE=JSON.parse(saved); }catch(e){}
+}
+function saveLocalFallback(){
+  try{ localStorage.setItem('taskkouro_state', JSON.stringify(STATE)); }catch(e){}
+}
+
+var pendingPersist=false;
+function persist(){
+  if(usingLocalFallback){ saveLocalFallback(); return; }
+  if(!artifactApi){ pendingPersist=true; return; }
+  var html=buildDocument(STATE);
+  artifactApi.publish(html).catch(function(err){ handlePublishError(err, html); });
+}
+function handlePublishError(err, html){
+  var code = err && err.code;
+  if(code==='conflict'){ return; }
+  if(code==='not_writer' || code==='not_granted' || code==='consent_required'){
+    writable=false; render(); toast('このページは閲覧専用です。変更は保存されません。'); return;
+  }
+  if(code==='not_declared' || code==='capability_disabled' || code==='capability_removed'){
+    usingLocalFallback=true; saveLocalFallback(); return;
+  }
+  if(code==='upstream_error'){
+    setTimeout(function(){ artifactApi.publish(html).catch(function(){ toast('保存に失敗しました。通信環境をご確認ください。'); }); }, 700+Math.random()*400);
+    return;
+  }
+  if(code==='too_large'){ toast('データ量が上限を超えました。アーカイブの整理をお試しください。'); return; }
+  toast('保存できませんでした: '+(err&&err.message||'不明なエラー'));
+}
+function mutate(fn){
+  if(!writable){ toast('閲覧専用のため変更できません'); return; }
+  fn();
+  render();
+  persist();
+}
+async function setupArtifact(){
+  try{
+    var ns = (window.claude && window.claude.use) ? await window.claude.use('artifact') : null;
+    if(ns){ artifactApi=ns; if(pendingPersist){ pendingPersist=false; persist(); } }
+    else { usingLocalFallback=true; loadLocalFallback(); render(); }
+  }catch(e){ usingLocalFallback=true; loadLocalFallback(); render(); }
+}
+
+/* ================= session ================= */
+function loadSession(){
+  try{ var raw=sessionStorage.getItem('taskkouro_session'); if(raw){ var id=JSON.parse(raw); if(getUser(id)) session=id; } }catch(e){}
+}
+function saveSession(id){ session=id; try{ sessionStorage.setItem('taskkouro_session', JSON.stringify(id)); }catch(e){} }
+function logout(){ session=null; loginName=''; loginPass=''; loginError=''; try{ sessionStorage.removeItem('taskkouro_session'); }catch(e){} render(); }
+
+/* ================= toast ================= */
+function toast(msg){
+  var wrap=document.getElementById('toastwrap'); if(!wrap) return;
+  var el=document.createElement('div'); el.className='toast'; el.textContent=msg;
+  wrap.appendChild(el);
+  setTimeout(function(){ el.style.transition='opacity .3s'; el.style.opacity='0'; setTimeout(function(){ el.remove(); },320); },2600);
+}
+
+/* ================= derived helpers ================= */
+function isOverdue(sub){ return sub.deadline && sub.deadline<todayStr() && sub.status!=='done'; }
+function parentProgress(pid){
+  var subs=subsOf(pid).filter(function(s){return !s.archived;});
+  if(!subs.length) return 0;
+  var done=subs.filter(function(s){return s.status==='done';}).length;
+  return Math.round(done/subs.length*100);
+}
+function userColorDot(u){ return u?('<span class="dot" style="background:'+u.color+'"></span>'):''; }
+function avatarHtml(u,size){
+  if(!u) return '<span class="avatar" style="background:var(--ink-faint);width:'+(size||30)+'px;height:'+(size||30)+'px">?</span>';
+  return '<span class="avatar" style="background:'+u.color+'">'+esc(u.name.slice(0,1))+'</span>';
+}
+
+/* ================= render root ================= */
+function render(){
+  loadSession();
+  var app=document.getElementById('app');
+  if(!session){ app.innerHTML=''; app.appendChild(renderLogin()); bindLoginEvents(); return; }
+  app.innerHTML = renderShellHtml();
+  bindShellEvents();
+  if(modal){ renderModalInto(app); }
+}
+
+/* ================= LOGIN ================= */
+function renderLogin(){
+  var wrap=document.createElement('div'); wrap.className='login-screen';
+  var swatches = PALETTE.map(function(c){ return '<span class="swatch'+(c===loginColor?' selected':'')+'" data-color="'+c+'" style="background:'+c+'"></span>'; }).join('');
+  wrap.innerHTML =
+    '<div class="login-card">'+
+      '<div class="login-brand"><span class="login-mark"></span><h1>ToDoアプリ</h1></div>'+
+      '<p class="login-sub">大タスクと子タスクの期限をひとつの航路に。</p>'+
+      '<div class="login-tabs">'+
+        '<button data-mode="login" class="'+(loginMode==='login'?'active':'')+'" type="button">ログイン</button>'+
+        '<button data-mode="register" class="'+(loginMode==='register'?'active':'')+'" type="button">新規登録</button>'+
+      '</div>'+
+      '<form id="login-form">'+
+        '<label class="field">お名前<input type="text" name="name" required maxlength="20" autocomplete="off" value="'+esc(loginName)+'" /></label>'+
+        '<label class="field">パスワード<input type="password" name="pass" required minlength="2" maxlength="40" autocomplete="off" value="'+esc(loginPass)+'" /></label>'+
+        (loginMode==='register' ? '<div class="field"><span style="font-size:.8125rem;color:var(--ink-soft);font-weight:700;">識別カラー</span><div class="swatches">'+swatches+'</div></div>' : '')+
+        (loginError ? '<div class="login-error">'+esc(loginError)+'</div>' : '')+
+        '<button class="btn btn-primary" type="submit" style="margin-top:.3rem;">'+(loginMode==='login'?'ログイン':'登録してはじめる')+'</button>'+
+      '</form>'+
+      '<p class="login-note">簡易認証のツールです。他サービスと共通のパスワードは使用しないでください。'+(usingLocalFallback?'<br>現在この端末のみに保存されるオフラインモードです。':'')+'</p>'+
+    '</div>';
+  return wrap;
+}
+function bindLoginEvents(){
+  $all('.login-tabs button').forEach(function(b){ b.addEventListener('click', function(){ loginMode=b.dataset.mode; loginError=''; render(); }); });
+  $all('.swatch').forEach(function(s){ s.addEventListener('click', function(){
+    loginColor=s.dataset.color;
+    $all('.swatch').forEach(function(x){ x.classList.toggle('selected', x.dataset.color===loginColor); });
+  }); });
+  var form=document.getElementById('login-form');
+  if(form){
+    form.name.addEventListener('input', function(){ loginName=form.name.value; });
+    form.pass.addEventListener('input', function(){ loginPass=form.pass.value; });
+    form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var name=form.name.value.trim(); var pass=form.pass.value;
+    if(!name||!pass) return;
+    if(loginMode==='register'){
+      if(STATE.users.some(function(u){return u.name===name;})){ loginError='その名前は既に使われています'; render(); return; }
+      var u={id:uid('u'), name:name, pass:pass, color:loginColor};
+      if(!writable){ loginError='閲覧専用のため新規登録できません'; render(); return; }
+      STATE.users.push(u);
+      render(); persist();
+      loginName=''; loginPass=''; loginError='';
+      saveSession(u.id); render();
+    } else {
+      var found=STATE.users.filter(function(u){return u.name===name && u.pass===pass;})[0];
+      if(!found){ loginError='名前またはパスワードが違います'; render(); return; }
+      loginName=''; loginPass=''; loginError='';
+      saveSession(found.id); render();
+    }
+  }); }
+}
+
+/* ================= SHELL ================= */
+var NAV=[{key:'kanban',label:'カンバン',ico:'▤'},{key:'dashboard',label:'ダッシュボード',ico:'◔'},{key:'manage',label:'タスク管理',ico:'✎'},{key:'archive',label:'アーカイブ',ico:'🗄'}];
+function renderShellHtml(){
+  var u=me();
+  var nav = NAV.map(function(n){
+    return '<button data-view="'+n.key+'" class="'+(currentView===n.key?'active':'')+'"><span class="ico">'+n.ico+'</span><span class="label">'+n.label+'</span></button>';
+  }).join('');
+  var titleMap={kanban:'カンバンボード',dashboard:'ダッシュボード',manage:'タスク管理',archive:'アーカイブ'};
+  var subMap={kanban:'子タスクをドラッグしてステータスを更新',dashboard:'自分の状況とガントチャートを確認',manage:'大タスクと子タスクを作成・編集',archive:'完了・整理したタスクの一覧'};
+  return (
+    '<div class="shell">'+
+      '<aside class="sidebar">'+
+        '<div class="brand"><span class="login-mark"></span><h1>ToDoアプリ</h1></div>'+
+        '<nav class="nav">'+nav+'</nav>'+
+        '<div class="sidebar-foot">'+
+          '<div class="who">'+avatarHtml(u)+'<span class="who-name">'+esc(u?u.name:'')+'</span></div>'+
+          '<button class="btn btn-ghost btn-sm" data-action="logout">ログアウト</button>'+
+        '</div>'+
+      '</aside>'+
+      '<div class="main">'+
+        (!writable ? '<div class="readonly-banner">閲覧専用モードです。変更は保存されません。</div>' : '')+
+        (usingLocalFallback ? '<div class="readonly-banner" style="background:var(--status-doing-soft);color:var(--status-doing);">この端末のみに保存されるオフラインモードです（共有には artifact 機能が必要です）。</div>' : '')+
+        '<div class="topbar"><div><h2>'+titleMap[currentView]+'</h2><div class="topbar-sub">'+subMap[currentView]+'</div></div>'+
+          (currentView==='manage' ? '<button class="btn btn-primary" data-action="new-parent">＋ 大タスクを作成</button>' : '')+
+        '</div>'+
+        '<div class="content">'+renderView()+'</div>'+
+      '</div>'+
+    '</div>'
+  );
+}
+function bindShellEvents(){
+  $all('.nav button').forEach(function(b){ b.addEventListener('click', function(){ currentView=b.dataset.view; render(); }); });
+  var lo=$('[data-action="logout"]'); if(lo) lo.addEventListener('click', logout);
+  var np=$('[data-action="new-parent"]'); if(np) np.addEventListener('click', function(){ openParentModal(null); });
+  if(currentView==='kanban') bindKanbanEvents();
+  if(currentView==='dashboard') bindDashboardEvents();
+  if(currentView==='manage') bindManageEvents();
+  if(currentView==='archive') bindArchiveEvents();
+}
+function renderView(){
+  if(currentView==='kanban') return renderKanban();
+  if(currentView==='dashboard') return renderDashboard();
+  if(currentView==='manage') return renderManage();
+  if(currentView==='archive') return renderArchive();
+  return '';
+}
+
+/* ================= KANBAN ================= */
+function kanbanSubs(){
+  var subs=activeSubsAll();
+  if(kanbanFilter.parent!=='all') subs=subs.filter(function(s){return s.parentId===kanbanFilter.parent;});
+  if(kanbanFilter.assignee!=='all') subs=subs.filter(function(s){return s.assignee===kanbanFilter.assignee;});
+  if(kanbanFilter.onlyMine) subs=subs.filter(function(s){return s.assignee===session;});
+  subs=subs.filter(function(s){ var p=getParent(s.parentId); return p && !p.archived; });
+  return subs;
+}
+function renderKanban(){
+  if(!STATE.parents.length){ return renderEmpty('まだタスクがありません','「タスク管理」から大タスクと子タスクを作成しましょう。'); }
+  var subs=kanbanSubs();
+  var userOpts='<option value="all">担当者すべて</option>'+STATE.users.map(function(u){return '<option value="'+u.id+'"'+(kanbanFilter.assignee===u.id?' selected':'')+'>'+esc(u.name)+'</option>';}).join('');
+  var parentOpts='<option value="all">大タスクすべて</option>'+activeParents().map(function(p){return '<option value="'+p.id+'"'+(kanbanFilter.parent===p.id?' selected':'')+'>'+esc(p.title)+'</option>';}).join('');
+  var cols=STATUS_ORDER.map(function(st){
+    var list=subs.filter(function(s){return s.status===st;});
+    var cards=list.map(cardHtml).join('') || '<div class="empty-hint">タスクなし</div>';
+    return '<div class="col" data-status="'+st+'"><div class="col-head"><span class="col-head-title"><span class="dot" style="background:var(--status-'+st+')"></span>'+STATUS_LABEL[st]+'</span><span class="col-count">'+list.length+'</span></div><div class="cardlist" data-status="'+st+'">'+cards+'</div></div>';
+  }).join('');
+  return (
+    '<div class="filterbar">'+
+      '<select id="f-assignee">'+userOpts+'</select>'+
+      '<select id="f-parent">'+parentOpts+'</select>'+
+      '<label class="switch"><input type="checkbox" id="f-onlyme" '+(kanbanFilter.onlyMine?'checked':'')+' /> 自分のタスクのみ</label>'+
+    '</div>'+
+    '<div class="board">'+cols+'</div>'
+  );
+}
+function cardHtml(s){
+  var p=getParent(s.parentId); var u=getUser(s.assignee);
+  var due='card-due'+(isOverdue(s)?' overdue':'');
+  return (
+    '<div class="card" draggable="true" data-id="'+s.id+'">'+
+      '<div class="card-parent">'+esc(p?p.title:'')+'</div>'+
+      '<div class="card-title">'+esc(s.title)+'</div>'+
+      '<div class="card-foot">'+
+        '<span class="card-assignee">'+avatarHtml(u,20)+esc(u?u.name:'未割当')+'</span>'+
+        '<span class="'+due+'">'+(s.deadline?fmtShort(s.deadline):'期限なし')+'</span>'+
+      '</div>'+
+      '<div class="card-actions"><select class="quick-status" data-id="'+s.id+'">'+
+        STATUS_ORDER.map(function(st){return '<option value="'+st+'"'+(s.status===st?' selected':'')+'>'+STATUS_LABEL[st]+'</option>';}).join('')+
+      '</select></div>'+
+    '</div>'
+  );
+}
+function bindKanbanEvents(){
+  var fa=$('#f-assignee'); if(fa) fa.addEventListener('change', function(){ kanbanFilter.assignee=fa.value; render(); });
+  var fp=$('#f-parent'); if(fp) fp.addEventListener('change', function(){ kanbanFilter.parent=fp.value; render(); });
+  var fm=$('#f-onlyme'); if(fm) fm.addEventListener('change', function(){ kanbanFilter.onlyMine=fm.checked; render(); });
+  $all('.quick-status').forEach(function(sel){ sel.addEventListener('change', function(){ setSubStatus(sel.dataset.id, sel.value); }); });
+  $all('.card').forEach(function(card){
+    card.addEventListener('dragstart', function(e){ dragId=card.dataset.id; card.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; });
+    card.addEventListener('dragend', function(){ card.classList.remove('dragging'); dragId=null; });
+  });
+  $all('.col').forEach(function(col){
+    col.addEventListener('dragover', function(e){ e.preventDefault(); col.classList.add('dragover'); });
+    col.addEventListener('dragleave', function(){ col.classList.remove('dragover'); });
+    col.addEventListener('drop', function(e){ e.preventDefault(); col.classList.remove('dragover'); if(dragId) setSubStatus(dragId, col.dataset.status); });
+  });
+}
+function setSubStatus(id, status){
+  mutate(function(){ var s=STATE.subs.filter(function(x){return x.id===id;})[0]; if(s) s.status=status; });
+}
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  var u=me();
+  var mySubs=activeSubsAll().filter(function(s){ var p=getParent(s.parentId); return p && !p.archived; });
+  var mineOnly=mySubs.filter(function(s){return s.assignee===session;});
+  var open=mineOnly.filter(function(s){return s.status!=='done';});
+  var overdue=mineOnly.filter(isOverdue);
+  var soon=mineOnly.filter(function(s){return s.status!=='done' && s.deadline && dayDiff(todayStr(),s.deadline)>=0 && dayDiff(todayStr(),s.deadline)<=7;});
+  var stats=(
+    '<div class="stats">'+
+      '<div class="stat-tile accent"><div class="stat-num">'+open.length+'</div><div class="stat-label">自分の未完了タスク</div></div>'+
+      '<div class="stat-tile warn"><div class="stat-num">'+soon.length+'</div><div class="stat-label">7日以内が期限</div></div>'+
+      '<div class="stat-tile danger"><div class="stat-num">'+overdue.length+'</div><div class="stat-label">期限超過</div></div>'+
+      '<div class="stat-tile"><div class="stat-num">'+activeParents().length+'</div><div class="stat-label">進行中の大タスク</div></div>'+
+    '</div>'
+  );
+  var ganttSubs = (dashOnlyMine ? mySubs.filter(function(s){return s.assignee===session;}) : mySubs);
+  var gantt = renderGantt(ganttSubs);
+  return (
+    stats+
+    '<div class="filterbar"><label class="switch"><input type="checkbox" id="d-onlyme" '+(dashOnlyMine?'checked':'')+' /> 自分のタスクのみガントに表示</label></div>'+
+    '<h3 class="section-title">子タスク ガントチャート</h3>'+
+    gantt
+  );
+}
+function bindDashboardEvents(){
+  var d=$('#d-onlyme'); if(d) d.addEventListener('change', function(){ dashOnlyMine=d.checked; render(); });
+}
+function renderGantt(subs){
+  if(!subs.length) return renderEmpty('表示できるタスクがありません','担当タスクを作成するとここに表示されます。');
+  var dates=[];
+  subs.forEach(function(s){ dates.push(s.start||s.deadline||todayStr()); dates.push(s.deadline||s.start||todayStr()); });
+  var start=addDays(dates.reduce(minDate), -2);
+  var end=addDays(dates.reduce(maxDate), 2);
+  var dayCount=Math.max(1, dayDiff(start,end)+1);
+  var colPx=Math.max(8, Math.min(34, Math.floor(900/dayCount)));
+  var totalPx=dayCount*colPx;
+  var today=todayStr();
+  var days=[]; for(var i=0;i<dayCount;i++) days.push(addDays(start,i));
+  var ticks=days.map(function(d,i){
+    var dt=new Date(d+'T00:00:00'); var isWknd=(dt.getDay()===0||dt.getDay()===6);
+    var showLabel = colPx>=18 || dt.getDate()===1 || i===0;
+    var label = showLabel ? ((dt.getDate()===1||i===0)? (dt.getMonth()+1)+'/'+dt.getDate() : dt.getDate()) : '';
+    return '<div class="gantt-tick'+(isWknd?' weekend':'')+(d===today?' today':'')+'" style="left:'+(i*colPx)+'px;width:'+colPx+'px">'+label+'</div>';
+  }).join('');
+  var groups = activeParents().map(function(p){
+    var ps=subs.filter(function(s){return s.parentId===p.id;});
+    if(!ps.length) return '';
+    var head='<div class="gantt-row group-head"><div class="gantt-label"><span class="gantt-label-title">'+esc(p.title)+'</span></div><div class="gantt-track" style="width:'+totalPx+'px"></div></div>';
+    var rows=ps.map(function(s){
+      var u=getUser(s.assignee);
+      var st=s.start||s.deadline||today; var dl=s.deadline||s.start||today;
+      var startIdx=Math.max(0, dayDiff(start, st)); var endIdx=Math.min(dayCount-1, dayDiff(start, dl));
+      if(endIdx<startIdx) endIdx=startIdx;
+      var barLeft=startIdx*colPx; var barW=(endIdx-startIdx+1)*colPx-4;
+      return (
+        '<div class="gantt-row">'+
+          '<div class="gantt-label"><span class="gantt-label-title">'+esc(s.title)+'</span><span class="gantt-label-meta">'+userColorDot(u)+esc(u?u.name:'未割当')+'</span></div>'+
+          '<div class="gantt-track" style="width:'+totalPx+'px">'+
+            '<div class="gantt-bar st-'+s.status+'" style="left:'+barLeft+'px;width:'+Math.max(barW,10)+'px" title="'+esc(s.title)+' ('+fmtShort(st)+' 〜 '+fmtShort(dl)+')">'+fmtShort(dl)+'</div>'+
+          '</div>'+
+        '</div>'
+      );
+    }).join('');
+    return head+rows;
+  }).join('');
+  return (
+    '<div class="gantt-wrap">'+
+      '<div class="gantt-legend">'+
+        STATUS_ORDER.map(function(st){return '<span class="legend-item"><span class="legend-swatch" style="background:var(--status-'+st+')"></span>'+STATUS_LABEL[st]+'</span>';}).join('')+
+        '<span class="legend-item"><span class="legend-swatch" style="background:var(--danger)"></span>本日</span>'+
+      '</div>'+
+      '<div class="gantt-scroll"><div>'+
+        '<div class="gantt-row"><div class="gantt-label">タスク</div><div class="gantt-track" style="width:'+totalPx+'px">'+ticks+'</div></div>'+
+        groups+
+      '</div></div>'+
+    '</div>'
+  );
+}
+
+/* ================= MANAGE ================= */
+function renderManage(){
+  if(!STATE.parents.length){ return renderEmpty('大タスクを作成しましょう','右上の「＋ 大タスクを作成」から始められます。'); }
+  return activeParents().map(renderParentCard).join('');
+}
+function renderParentCard(p){
+  var subs=subsOf(p.id).filter(function(s){return !s.archived;});
+  var open=expanded[p.id];
+  var prog=parentProgress(p.id);
+  var overdue=p.deadline && p.deadline<todayStr();
+  var subRows=subs.map(function(s){ return renderSubRow(s); }).join('');
+  return (
+    '<div class="parent-card" data-id="'+p.id+'">'+
+      '<div class="parent-head" data-action="toggle-parent" data-id="'+p.id+'">'+
+        '<span class="parent-toggle'+(open?' open':'')+'">▶</span>'+
+        '<div class="parent-titleblock"><h3>'+esc(p.title)+'</h3>'+
+          '<div class="parent-meta">'+
+            '<span class="tag'+(overdue?'':'')+'" style="'+(overdue?'color:var(--danger);border-color:var(--danger-soft);background:var(--danger-soft);':'')+'">期限 '+fmtDate(p.deadline)+'</span>'+
+            '<span class="progress"><i style="width:'+prog+'%"></i></span><span style="font-size:.72rem;color:var(--ink-faint);font-family:var(--font-mono);">'+prog+'%</span>'+
+            '<span class="tag">子タスク '+subs.length+'</span>'+
+          '</div>'+
+        '</div>'+
+        '<div class="parent-actions">'+
+          '<button class="btn btn-icon btn-ghost btn-sm" data-action="edit-parent" data-id="'+p.id+'" title="編集">✎</button>'+
+          '<button class="btn btn-icon btn-ghost btn-sm" data-action="archive-parent" data-id="'+p.id+'" title="アーカイブ">🗄</button>'+
+          '<button class="btn btn-icon btn-ghost btn-sm btn-danger" data-action="delete-parent" data-id="'+p.id+'" title="削除">✕</button>'+
+        '</div>'+
+      '</div>'+
+      (open ? (
+        '<div class="parent-body">'+
+          (p.desc ? '<div class="parent-desc">'+esc(p.desc)+'</div>' : '')+
+          '<div class="subtable">'+subRows+'</div>'+
+          '<div class="add-sub-row"><button class="btn btn-sm" data-action="new-sub" data-id="'+p.id+'">＋ 子タスクを追加</button></div>'+
+        '</div>'
+      ) : '')+
+    '</div>'
+  );
+}
+function renderSubRow(s){
+  var u=getUser(s.assignee);
+  var userOpts='<option value="">未割当</option>'+STATE.users.map(function(x){return '<option value="'+x.id+'"'+(s.assignee===x.id?' selected':'')+'>'+esc(x.name)+'</option>';}).join('');
+  return (
+    '<div class="subrow" data-id="'+s.id+'">'+
+      '<span class="subrow-title">'+esc(s.title)+'</span>'+
+      '<select class="assignee-select" data-action="sub-assignee" data-id="'+s.id+'">'+userOpts+'</select>'+
+      '<select data-action="sub-status" data-id="'+s.id+'">'+STATUS_ORDER.map(function(st){return '<option value="'+st+'"'+(s.status===st?' selected':'')+'>'+STATUS_LABEL[st]+'</option>';}).join('')+'</select>'+
+      '<div class="subrow-dates"><input type="date" data-action="sub-start" data-id="'+s.id+'" value="'+(s.start||'')+'" title="開始日" />〜<input type="date" data-action="sub-deadline" data-id="'+s.id+'" value="'+(s.deadline||'')+'" title="期限" /></div>'+
+      '<div class="subrow-actions">'+
+        '<button class="btn btn-icon btn-ghost btn-sm" data-action="archive-sub" data-id="'+s.id+'" title="アーカイブ">🗄</button>'+
+        '<button class="btn btn-icon btn-ghost btn-sm btn-danger" data-action="delete-sub" data-id="'+s.id+'" title="削除">✕</button>'+
+      '</div>'+
+    '</div>'
+  );
+}
+function bindManageEvents(){
+  $all('[data-action="toggle-parent"]').forEach(function(el){ el.addEventListener('click', function(e){ if(e.target.closest('.parent-actions')) return; var id=el.dataset.id; expanded[id]=!expanded[id]; render(); }); });
+  $all('[data-action="edit-parent"]').forEach(function(el){ el.addEventListener('click', function(e){ e.stopPropagation(); openParentModal(el.dataset.id); }); });
+  $all('[data-action="archive-parent"]').forEach(function(el){ el.addEventListener('click', function(e){ e.stopPropagation(); archiveParent(el.dataset.id, true); }); });
+  $all('[data-action="delete-parent"]').forEach(function(el){ el.addEventListener('click', function(e){ e.stopPropagation(); openConfirm('この大タスクと配下の子タスクをすべて削除します。元に戻せません。よろしいですか？', function(){ deleteParent(el.dataset.id); }); }); });
+  $all('[data-action="new-sub"]').forEach(function(el){ el.addEventListener('click', function(e){ e.stopPropagation(); openSubModal(null, el.dataset.id); }); });
+  $all('[data-action="sub-assignee"]').forEach(function(el){ el.addEventListener('change', function(){ mutate(function(){ var s=STATE.subs.filter(function(x){return x.id===el.dataset.id;})[0]; if(s) s.assignee=el.value||null; }); }); });
+  $all('[data-action="sub-status"]').forEach(function(el){ el.addEventListener('change', function(){ setSubStatus(el.dataset.id, el.value); }); });
+  $all('[data-action="sub-start"]').forEach(function(el){ el.addEventListener('change', function(){ mutate(function(){ var s=STATE.subs.filter(function(x){return x.id===el.dataset.id;})[0]; if(s) s.start=el.value; }); }); });
+  $all('[data-action="sub-deadline"]').forEach(function(el){ el.addEventListener('change', function(){ mutate(function(){ var s=STATE.subs.filter(function(x){return x.id===el.dataset.id;})[0]; if(s) s.deadline=el.value; }); }); });
+  $all('[data-action="archive-sub"]').forEach(function(el){ el.addEventListener('click', function(){ mutate(function(){ var s=STATE.subs.filter(function(x){return x.id===el.dataset.id;})[0]; if(s) s.archived=true; }); }); });
+  $all('[data-action="delete-sub"]').forEach(function(el){ el.addEventListener('click', function(){ openConfirm('この子タスクを削除します。元に戻せません。よろしいですか？', function(){ mutate(function(){ STATE.subs=STATE.subs.filter(function(x){return x.id!==el.dataset.id;}); }); }); }); });
+}
+function archiveParent(id, val){
+  mutate(function(){
+    var p=getParent(id); if(!p) return; p.archived=val;
+    STATE.subs.forEach(function(s){ if(s.parentId===id) s.archived=val; });
+  });
+}
+function deleteParent(id){
+  mutate(function(){
+    STATE.parents=STATE.parents.filter(function(p){return p.id!==id;});
+    STATE.subs=STATE.subs.filter(function(s){return s.parentId!==id;});
+  });
+}
+
+/* ================= ARCHIVE ================= */
+function renderArchive(){
+  var parents=STATE.parents.filter(function(p){return p.archived;});
+  var subs=STATE.subs.filter(function(s){return s.archived;});
+  if(!parents.length && !subs.length) return renderEmpty('アーカイブは空です','完了したタスクをアーカイブすると、ここに表示されます。');
+  var out='';
+  if(parents.length){
+    out+='<h3 class="section-title">大タスク</h3><div class="archive-list">'+parents.map(function(p){
+      return '<div class="archive-item"><div class="meta"><div class="t">'+esc(p.title)+'</div><div class="s">期限 '+fmtDate(p.deadline)+' ・ 子タスク '+subsOf(p.id).length+'件</div></div><button class="btn btn-sm" data-action="restore-parent" data-id="'+p.id+'">復元</button></div>';
+    }).join('')+'</div>';
+  }
+  if(subs.length){
+    out+='<h3 class="section-title" style="margin-top:1.4rem;">子タスク</h3><div class="archive-list">'+subs.map(function(s){
+      var p=getParent(s.parentId); var u=getUser(s.assignee);
+      return '<div class="archive-item"><div class="meta"><div class="t">'+esc(s.title)+'</div><div class="s">'+esc(p?p.title:'')+' ・ 担当 '+esc(u?u.name:'未割当')+' ・ 期限 '+fmtDate(s.deadline)+'</div></div><button class="btn btn-sm" data-action="restore-sub" data-id="'+s.id+'">復元</button></div>';
+    }).join('')+'</div>';
+  }
+  return out;
+}
+function bindArchiveEvents(){
+  $all('[data-action="restore-parent"]').forEach(function(el){ el.addEventListener('click', function(){ archiveParent(el.dataset.id, false); }); });
+  $all('[data-action="restore-sub"]').forEach(function(el){ el.addEventListener('click', function(){ mutate(function(){ var s=STATE.subs.filter(function(x){return x.id===el.dataset.id;})[0]; if(s) s.archived=false; }); }); });
+}
+
+/* ================= EMPTY STATE ================= */
+function renderEmpty(title, body){
+  return '<div class="empty-state"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></div>';
+}
+
+/* ================= MODALS ================= */
+function openParentModal(id){ modal={type:'parent', id:id}; render(); }
+function openSubModal(id, parentId){ modal={type:'sub', id:id, parentId:parentId}; render(); }
+function openConfirm(msg, onYes){ modal={type:'confirm', msg:msg, onYes:onYes}; render(); }
+function closeModal(){ modal=null; render(); }
+
+function renderModalInto(app){
+  var overlay=document.createElement('div'); overlay.className='overlay';
+  overlay.addEventListener('click', function(e){ if(e.target===overlay) closeModal(); });
+  var box=document.createElement('div'); box.className='modal'; overlay.appendChild(box);
+  if(modal.type==='parent'){ renderParentModal(box); }
+  else if(modal.type==='sub'){ renderSubModal(box); }
+  else if(modal.type==='confirm'){ renderConfirmModal(box); }
+  app.appendChild(overlay);
+}
+function renderParentModal(box){
+  var editing = modal.id ? getParent(modal.id) : null;
+  box.innerHTML =
+    '<h3>'+(editing?'大タスクを編集':'大タスクを作成')+'</h3>'+
+    '<form id="parent-form">'+
+      '<label class="field">タイトル<input type="text" name="title" required maxlength="60" value="'+(editing?esc(editing.title):'')+'" /></label>'+
+      '<label class="field">説明<textarea name="desc" maxlength="500">'+(editing?esc(editing.desc||''):'')+'</textarea></label>'+
+      '<label class="field">期限<input type="date" name="deadline" required value="'+(editing?editing.deadline||'':'')+'" /></label>'+
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="close-modal">キャンセル</button><button type="submit" class="btn btn-primary">'+(editing?'保存':'作成')+'</button></div>'+
+    '</form>';
+  $('[data-action="close-modal"]', box).addEventListener('click', closeModal);
+  $('#parent-form', box).addEventListener('submit', function(e){
+    e.preventDefault(); var f=e.target;
+    var title=f.title.value.trim(); if(!title) return;
+    mutate(function(){
+      if(editing){ editing.title=title; editing.desc=f.desc.value.trim(); editing.deadline=f.deadline.value; }
+      else { STATE.parents.push({id:uid('p'), title:title, desc:f.desc.value.trim(), deadline:f.deadline.value, archived:false, createdAt:todayStr()}); }
+    });
+    closeModal();
+  });
+}
+function renderSubModal(box){
+  var editing = modal.id ? STATE.subs.filter(function(s){return s.id===modal.id;})[0] : null;
+  var parentId = editing ? editing.parentId : modal.parentId;
+  var userOpts='<option value="">未割当</option>'+STATE.users.map(function(u){return '<option value="'+u.id+'"'+((editing&&editing.assignee===u.id)?' selected':'')+'>'+esc(u.name)+'</option>';}).join('');
+  box.innerHTML =
+    '<h3>'+(editing?'子タスクを編集':'子タスクを追加')+'</h3>'+
+    '<form id="sub-form">'+
+      '<label class="field">タイトル<input type="text" name="title" required maxlength="60" value="'+(editing?esc(editing.title):'')+'" /></label>'+
+      '<div class="field-row">'+
+        '<label class="field">開始日<input type="date" name="start" value="'+(editing?(editing.start||''):todayStr())+'" /></label>'+
+        '<label class="field">期限<input type="date" name="deadline" required value="'+(editing?(editing.deadline||''):'')+'" /></label>'+
+      '</div>'+
+      '<label class="field">担当者<select name="assignee">'+userOpts+'</select></label>'+
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="close-modal">キャンセル</button><button type="submit" class="btn btn-primary">'+(editing?'保存':'追加')+'</button></div>'+
+    '</form>';
+  $('[data-action="close-modal"]', box).addEventListener('click', closeModal);
+  $('#sub-form', box).addEventListener('submit', function(e){
+    e.preventDefault(); var f=e.target;
+    var title=f.title.value.trim(); if(!title) return;
+    mutate(function(){
+      if(editing){ editing.title=title; editing.start=f.start.value; editing.deadline=f.deadline.value; editing.assignee=f.assignee.value||null; }
+      else { STATE.subs.push({id:uid('s'), parentId:parentId, title:title, start:f.start.value, deadline:f.deadline.value, assignee:f.assignee.value||null, status:'todo', archived:false, createdAt:todayStr()}); }
+    });
+    expanded[parentId]=true;
+    closeModal();
+  });
+}
+function renderConfirmModal(box){
+  box.className='modal modal-confirm';
+  box.innerHTML = '<h3>確認</h3><p>'+esc(modal.msg)+'</p><div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="cm-no">キャンセル</button><button type="button" class="btn btn-danger" data-action="cm-yes">削除する</button></div>';
+  $('[data-action="cm-no"]', box).addEventListener('click', closeModal);
+  $('[data-action="cm-yes"]', box).addEventListener('click', function(){ var fn=modal.onYes; closeModal(); if(fn) fn(); });
+}
+
+/* ================= init ================= */
+loadSession();
+render();
+setupArtifact();
+})();
+</script>
+</body>
+</html>
